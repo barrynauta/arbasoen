@@ -41,8 +41,22 @@ def fan_name(person):
     return esc(given) or "?", esc(surname)
 
 
+PUBLIC_FAN = False            # set by generate_fancharts: presumed living persons by name only
+
+
+def presumed_living(person) -> bool:
+    """No death or burial, and born or baptised in the last 100 years (the public edition's rule)."""
+    if any(e is not None and (e.date or e.place) for e in (person.death, person.burial)):
+        return False
+    y = fan_year(person.birth, person.baptism, person.christening).replace("ca. ", "")
+    import datetime
+    return bool(y) and int(y) > datetime.date.today().year - 100
+
+
 def fan_label(person) -> str:
     given, surname = fan_name(person)
+    if PUBLIC_FAN and presumed_living(person):
+        return given + (r"\\\textbf{" + surname + "}" if surname else "")
     born = fan_year(person.birth, person.baptism, person.christening)
     died = fan_year(person.death, person.burial)
     years = f"{born} - {died}" if (born or died) else ""
@@ -95,7 +109,13 @@ def side_of(ahnen_map, aid) -> str:
     return fan_name(ahnen_map[parent])[0].split()[0] if parent in ahnen_map else ""
 
 
-def generate_fancharts(ahnen_map) -> str:
+def generate_fancharts(ahnen_map, appendix=False, public=False) -> str:
+    """appendix=True: a short map for the end of the full book. Only chart 1 and the follow-ups that
+    start on its outer ring; the names link to the person's entry in the book, and the charts set no
+    person anchors of their own (the book already has them)."""
+    global PUBLIC_FAN
+    PUBLIC_FAN = public
+    roots = [2, 3] if public else [1]      # public: no chart for the start person, start at the parents
     charts = []                    # (chart number, root ahnen id, parent chart number)
     chart_of_ref = {}              # person ref -> chart number rooted at them
     extra = {}                     # chart number -> ancestors of small branches, listed under that chart
@@ -104,21 +124,21 @@ def generate_fancharts(ahnen_map) -> str:
     shown_in = {}                  # ahnen id -> chart number where it is shown
 
     def see(aid, n):
-        if aid == 1 or not is_dup(aid // 2):      # above a duplicate is hidden, not a first appearance
+        if aid in roots or not is_dup(aid // 2):  # above a duplicate is hidden, not a first appearance
             first.setdefault(ahnen_map[aid].ref, (aid, n))
         shown_in.setdefault(aid, n)
 
     def is_dup(aid):
         """Met before through pedigree collapse, under another ahnen id, or above such a duplicate."""
-        if aid > 1 and is_dup(aid // 2):
+        if aid not in roots and aid > 1 and is_dup(aid // 2):
             return True
         return first[ahnen_map[aid].ref][0] != aid
 
     def dup_top(aid):
         """A duplicate whose child in this line is not one: it gets the label, its ancestors stay blank."""
-        return is_dup(aid) and not is_dup(aid // 2)
+        return is_dup(aid) and (aid in roots or not is_dup(aid // 2))
 
-    queue = deque([(1, None)])
+    queue = deque([(r, None) for r in roots if r in ahnen_map])
     while queue:                   # number the charts breadth first, so chart 2.. follow chart 1's outer ring
         a, parent = queue.popleft()
         n = len(charts) + 1
@@ -132,10 +152,12 @@ def generate_fancharts(ahnen_map) -> str:
         depth = 2 ** (FAN_GENS - 1)
         for k in range(depth):
             o = a * depth + k
+            if appendix and n > len(roots):
+                continue
             if o in ahnen_map and not is_dup(o) and (2 * o in ahnen_map or 2 * o + 1 in ahnen_map) \
                     and ahnen_map[o].ref not in chart_of_ref and all(ahnen_map[o].ref != ahnen_map[q[0]].ref for q in queue):
                 anc = branch(ahnen_map, o)
-                if len(anc) >= MIN_FOLLOWUP:
+                if len(anc) >= MIN_FOLLOWUP or appendix:
                     queue.append((o, n))
                 else:
                     for x in anc:
@@ -150,8 +172,20 @@ def generate_fancharts(ahnen_map) -> str:
         return f"dubbel, zie \\hyperlink{{fan{f_n}}}{{kaart {f_n}}}, nr.~\\hyperlink{{{f_aid}}}{{{f_aid}}}"
 
     targets = set()
-    out = "\\chapter{Kwartierstaat in waaiers}\n"
-    out += ("Elke waaier toont vijf generaties: in het midden de persoon met wie de kaart begint, "
+    if appendix:
+        out = "\\chapter{Waaierkaarten}\n"
+        out += ("Deze kaarten geven een overzicht van de kwartierstaat. " + ("De eerste twee waaiers beginnen bij "
+                "de vader en bij de moeder en tonen elk vijf generaties" if public else "De eerste waaier toont "
+                "vijf generaties") + ", daarna volgt voor elke lijn aan de buitenrand een eigen waaier van nog "
+                "eens vijf generaties. Vaderszijde staat links, moederszijde rechts. Een pijltje met een "
+                "nummer verwijst naar de kaart waar die lijn verder gaat. Een pijltje zonder nummer aan "
+                "de buitenrand van de latere kaarten betekent dat er verder terug nog voorouders bekend "
+                "zijn: die staan in de kwartierstaat. Een grijs vak met \\textit{dubbel} is een voorouder "
+                "die al eerder staat, langs een andere lijn. Klik op een kwartiernummer in de lijst onder "
+                "een waaier om naar die persoon in het boek te gaan.\n\n")
+    else:
+      out = "\\chapter{Kwartierstaat in waaiers}\n"
+      out += ("Elke waaier toont vijf generaties: in het midden de persoon met wie de kaart begint, "
             "daarrond de ouders, grootouders, overgrootouders en betovergrootouders. "
             "Vaderszijde staat links, moederszijde rechts. Een pijltje met een nummer aan de buitenrand "
             "verwijst naar de kaart waar die lijn verder gaat. Een plusteken met een getal betekent dat "
@@ -166,7 +200,7 @@ def generate_fancharts(ahnen_map) -> str:
     for aid in sorted(shown_in):
         if aid > 1 and dup_top(aid) and not (aid % 2 == 1 and aid - 1 in shown_in and dup_top(aid - 1)):
             groups.setdefault(ahnen_map[aid].ref, []).append(aid)
-    if groups:
+    if groups and not appendix:
         out += "\\section*{Dubbele voorouders}\\hypertarget{dubbel}{}\n"
         out += ("Deze voorouders staan meer dan een keer in de waaiers. Waar een man en een vrouw "
                 "allebei dubbel zijn, staat alleen het echtpaar. Zie ook \\textit{Verre familie} vooraan.\n\n")
@@ -226,6 +260,8 @@ def generate_fancharts(ahnen_map) -> str:
                     link = f"\\hyperlink{{fan{m}}}{{$\\rightarrow$\\,{m}}}"
                 elif aid in beyond:
                     link = f"+{beyond[aid]}"
+                elif appendix and a * 2 ** g + k >= a * 2 ** (FAN_GENS - 1) and (2 * aid in ahnen_map or 2 * aid + 1 in ahnen_map):
+                    link = f"\\hyperlink{{{aid}}}{{$\\rightarrow$}}"
                 out += wedge(g, k, f"{side}!{8 + 4 * g}", fan_label(p), link)
         out += "\\end{tikzpicture}}\n\n\\vspace{0.2cm}\n"
 
@@ -236,19 +272,22 @@ def generate_fancharts(ahnen_map) -> str:
         for aid, p in rows:
             given, surname = fan_name(p)
             anchor = ""
-            if aid not in targets:
+            if aid not in targets and not appendix:
                 targets.add(aid)
                 anchor = f"\\hypertarget{{{aid}}}{{}}"
+            nr = f"\\hyperlink{{{aid}}}{{{aid}}}" if appendix else f"{aid}"
             name = f"{given} \\textbf{{{surname}}}"
             if is_dup(aid):
-                out += f"{anchor}{aid} & {name} & \\multicolumn{{2}}{{l}}{{\\textit{{{dup_note(aid)}}}}}\\\\\n"
+                out += f"{anchor}{nr} & {name} & \\multicolumn{{2}}{{l}}{{\\textit{{{dup_note(aid)}}}}}\\\\\n"
                 continue
             m = ref_chart.get(p.ref)
             if m and m != n:
                 name += f" \\hyperlink{{fan{m}}}{{(kaart {m})}}"
             born = fan_event(p.birth, p.baptism, p.christening)
             died = fan_event(p.death, p.burial)
-            out += f"{anchor}{aid} & {name} & {born} & {died}\\\\\n"
+            if public and presumed_living(p):
+                born = died = ""
+            out += f"{anchor}{nr} & {name} & {born} & {died}\\\\\n"
         out += "\\end{tabularx}}\n"
         if n in extra:   # short branches: one running paragraph keeps the chart on one page
             items = []
@@ -272,6 +311,8 @@ def generate_fancharts(ahnen_map) -> str:
     # every ahnen id the other chapters may link to gets an anchor, also those not shown
     # (ancestors of a duplicate): they land at the end of the chapter
     for aid, p in sorted(ahnen_map.items()):
+        if appendix:
+            break
         if aid not in targets and p.ref in ref_chart:
             out += f"\\hypertarget{{{aid}}}{{}}"
             targets.add(aid)

@@ -12,6 +12,8 @@ Usage:  python3 local/run_local.py <gedcom.ged> [--public] [--project=<name>] [-
         (licentie_publiek.tex next to the skeleton). Output gets a -public suffix.
         --fan: lighter edition, the generated pedigree text and scans become fan charts of five
         generations each (local/fanchart.py); the skeleton's other chapters stay. Builds in <build>-fan/.
+        --fan-appendix: the full book plus a short chapter of fan charts after the pedigree (chart 1 and
+        its follow-ups, nine generations), linked to the entries. Builds in <build>-fanappendix/.
 Needs:  a venv with ged4py, python-dateutil, unidecode (python3 -m venv local/venv && local/venv/bin/pip install ged4py python-dateutil unidecode),
         LuaLaTeX + makeindex on PATH (MacTeX), and the Drive folder Arbasoen/doc with nauta-dejonge.tex and includes/ images/ places/.
 It extracts the notebook's code cells 6 to 16 and 18 (everything except the Colab widgets, download and apt-get cells),
@@ -37,7 +39,8 @@ DOC = _opt("doc") or os.path.join(DRIVE, P["doc"])   # --doc=<folder>: test agai
 GED = next(a for a in sys.argv[1:] if not a.startswith("--"))
 PUBLIC = "--public" in sys.argv
 FAN = "--fan" in sys.argv          # fan chart edition: the pedigree text becomes fan charts (local/fanchart.py)
-BUILD = os.path.join(S, P["build"] + ("-fan" if FAN else ""))
+FAN_APPENDIX = "--fan-appendix" in sys.argv and not FAN   # full book plus a short fan chart chapter
+BUILD = os.path.join(S, P["build"] + ("-fan" if FAN else "-fanappendix" if FAN_APPENDIX else ""))
 START = _opt("start") or P["start_id"]
 if not START:
     sys.exit(f"no start id for {PROJECT}: pass --start=@I...@ or set it in PROJECTS")
@@ -73,8 +76,13 @@ if FAN:
     tex_content = generate_fancharts(ahnen_map)
 else:
     tex_content = generate_documentation(generations, families, ahnen_map, persons)
+    if FAN_APPENDIX:
+        exec(compile(open(os.path.join(S, "fanchart.py"), encoding="utf-8").read(), "fanchart.py", "exec"))
+        tex_content += "\n" + generate_fancharts(ahnen_map, appendix=True, public=PUBLIC)
 SKELETON = os.path.join(DOC, f"{PROJECT}.tex")
 skeleton = open(SKELETON, encoding="utf-8").read()
+if FAN_APPENDIX:
+    skeleton = skeleton.replace("\\begin{document}", "\\usepackage{tikz}\n\\providecolor{kempen}{HTML}{7A2E3A}\n\\providecolor{heide}{HTML}{4F6B4A}\n\\providecolor{zand}{HTML}{EFE7DA}\n\\begin{document}", 1)
 if FAN:
     # no index in the fan edition: the lists under the charts are the register, and it halves the page count
     skeleton = skeleton.replace("\\makeindex", "", 1).replace("\\printindex", "", 1)
@@ -82,7 +90,14 @@ if FAN:
 assert r"\include{generated_pedigree}" in skeleton
 if PUBLIC:
     # the living family's own chapter stays out of the public edition (the title photo stays in)
-    skeleton = skeleton.replace(P["living_chapter"], "% left out: privacy", 1)
+    # keep that chapter's own heading, so the generations still open a chapter of their own,
+    # and say that generation 1 is left out, as generation 2 does
+    import re as _re
+    living = os.path.join(DOC, P["living_chapter"].split("{", 1)[1].rstrip("}") + ".tex")
+    head = _re.search(r"\\chapter\*?\s*\{([^}]*)\}", open(living, encoding="utf-8").read()) if os.path.isfile(living) else None
+    stub = (f"\\chapter{{{head.group(1).strip()}}}\n" if head else "") + \
+           "\\section{Generatie 1}\nWeggelaten om privacyredenen.\n"
+    skeleton = skeleton.replace(P["living_chapter"], "% left out: privacy\n" + stub, 1)
     # licence page (CC BY 4.0) only in the public edition; text kept next to the skeleton
     licence = open(os.path.join(DOC, "licentie_publiek.tex"), encoding="utf-8").read()
     skeleton = skeleton.replace("\\end{titlepage}\n", "\\end{titlepage}\n" + licence, 1)
@@ -122,7 +137,7 @@ if os.path.exists(pdf):
     m = _re.match(r"(\d{8})", os.path.basename(GED))                 # date of the export
     stamp = m.group(1) if m else time.strftime("%Y%m%d")
     desktop = os.path.expanduser("~/Desktop")
-    suffix = ("-fan" if FAN else "") + ("-public" if PUBLIC else "")
+    suffix = ("-fan" if FAN else "-fanappendix" if FAN_APPENDIX else "") + ("-public" if PUBLIC else "")
     full = os.path.join(desktop, f"{stem}-{stamp}{suffix}.pdf")
     small = os.path.join(desktop, f"{stem}-{stamp}{suffix}-small.pdf")
 
