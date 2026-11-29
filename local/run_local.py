@@ -69,6 +69,11 @@ import json
 nb = json.load(open(os.path.join(os.path.dirname(S), "arbasoen.ipynb"), encoding="utf-8"))
 core = "\n".join("".join(nb["cells"][i]["source"]) for i in [6, 7, 9, 10, 11, 12, 13, 14, 15, 16, 18])
 exec(compile(core, "core.py", "exec"))          # cells 6-16, 18: defines classes, loads persons, builds generations, tr, generate_documentation
+# who is in which generation, as printed (Generatie gen_num + 1): read by
+# genealogy-tools/14_generation_map.py --members, so each map shows the same people as its chapter
+import json as _json
+_json.dump({str(g + 1): sorted({p.ref for _, p in gl}) for g, gl in generations.items()},
+           open(os.path.join(BUILD, "generations.json"), "w"), indent=0)
 print(f"{ok}core loaded: {len(persons)} persons, {len(families)} families, {len(ahnen_map)} ancestors in {time.time()-t0:.1f}s")
 
 if FAN:
