@@ -39,7 +39,8 @@ PROJECTS = {
                             "side": "father", "maps": "kaarten-nauta-kieft", "fans": "full",
                             "drop_sections": {"namen_in_de_doopboeken": ["Latijn in de katholieke boeken"]},
                             "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
-                            "living_chapter": None, "build": "build-nauta-kieft"},
+                            "swap_sections": {"verhalen": {"Als lijnen samenkomen": "verhalen_samenkomen_nauta_kieft"}},
+        "living_chapter": None, "build": "build-nauta-kieft"},
     "dejonge-vandestouwe": {"doc": "doc", "start_id": "@I7@", "skip_first_gen": False, "generation_summary": True,
                             "first_gen_title": "Kinderen van Cor de Jonge en Jennigje van de Stouwe",
                             "side": "mother", "maps": "kaarten-dejonge-vandestouwe", "fans": "full",
@@ -47,7 +48,8 @@ PROJECTS = {
                                                                         "Vernoemen", "Gedoopt op belijdenis",
                                                                         "Dezelfde naam, een ander mens"]},
                             "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
-                            "living_chapter": None, "build": "build-dejonge-vandestouwe"},
+                            "swap_sections": {"verhalen": {"Als lijnen samenkomen": "verhalen_samenkomen_dejonge_vandestouwe"}},
+        "living_chapter": None, "build": "build-dejonge-vandestouwe"},
 }
 def _opt(name):
     return next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(f"--{name}=")), None)
@@ -118,6 +120,11 @@ def side_includes():
                 title = _re.match(r"\\section\{([^}]*)\}", part).group(1)
                 nums = [int(x) for x in link.findall(part) for x in [x[0]]]
                 if title in drops.get(stem, []) or any(remap(x) is None for x in nums):
+                    swap = P.get("swap_sections", {}).get(stem, {}).get(title)
+                    if swap:                              # this book's own version of the section
+                        keep.append(open(os.path.join(src, swap + ".tex"), encoding="utf-8").read())
+                        print(f"{info}{stem}: '{title}' replaced by {swap}")
+                        continue
                     stats["sections"] += 1
                     print(f"{info}{stem}: left out '{title}'")
                     continue
