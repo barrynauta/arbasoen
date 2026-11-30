@@ -30,6 +30,24 @@ PROJECTS = {
                          "living_chapter": r"\include{includes/kinderen_nauta_de_jonge}", "build": "build"},
     "cornelis-mertens": {"doc": "cornelis-mertens", "start_id": "@75037808@", "skip_first_gen": True, "generation_summary": False,
                          "living_chapter": r"\include{includes/kinderen_cornelis}", "build": "build-cornelis-mertens"},
+    # One side of nauta-dejonge as a book of its own (30 Nov 2026). It shares the doc/ pages, but they
+    # link by kwartiernummer counted from Barry, so the build renumbers them for this root ('side':
+    # the side of the old root's tree this book is), drops story sections about the other side, and
+    # takes its generation maps from doc/<maps>/ instead of the nauta-dejonge ones.
+    "nauta-kieft":         {"doc": "doc", "start_id": "@I6@", "skip_first_gen": False, "generation_summary": True,
+                            "first_gen_title": "Kinderen van Abel Nauta en Maartje Kieft",
+                            "side": "father", "maps": "kaarten-nauta-kieft", "fans": "full",
+                            "drop_sections": {"namen_in_de_doopboeken": ["Latijn in de katholieke boeken"]},
+                            "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
+                            "living_chapter": None, "build": "build-nauta-kieft"},
+    "dejonge-vandestouwe": {"doc": "doc", "start_id": "@I7@", "skip_first_gen": False, "generation_summary": True,
+                            "first_gen_title": "Kinderen van Cor de Jonge en Jennigje van de Stouwe",
+                            "side": "mother", "maps": "kaarten-dejonge-vandestouwe", "fans": "full",
+                            "drop_sections": {"namen_in_de_doopboeken": ["Patroniem en bijnaam", "Een naam die terugkomt",
+                                                                        "Vernoemen", "Gedoopt op belijdenis",
+                                                                        "Dezelfde naam, een ander mens"]},
+                            "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
+                            "living_chapter": None, "build": "build-dejonge-vandestouwe"},
 }
 def _opt(name):
     return next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(f"--{name}=")), None)
@@ -47,14 +65,80 @@ if not START:
 
 gedcom_config = {'mode': 'script', 'source': 'gdrive', 'gdrive_path': GED,
                  'start_id': START, 'language': 'nl', 'skip_first_gen': P["skip_first_gen"], 'evidence_cutoff': True,
-                 'generation_summary': P["generation_summary"]}
+                 'generation_summary': P["generation_summary"], 'first_gen_title': P.get("first_gen_title")}
 if PUBLIC:
     gedcom_config.update({'privacy_generations': 2, 'privacy_living_years': 100})
 gedcom_file = GED
 ok = " ✅ "; nok = " ❌ "; fire = " 🔥 "; info = " ℹ️ "
 
 os.makedirs(BUILD, exist_ok=True)
+
+def remap(n):
+    """Kwartiernummer counted from the old root (Barry, 1) -> the number in a book rooted at his
+    father (2) or mother (3); None when the person is on the other side."""
+    k = n.bit_length() - 1
+    if k < 1:
+        return None
+    half = 1 << (k - 1)
+    father = n < (1 << k) + half
+    if father != (P["side"] == "father"):
+        return None
+    return n - half if father else n - (1 << k)
+
+def side_includes():
+    """BUILD/includes as a real folder: every .tex renumbered, other files linked, this book's maps."""
+    import re as _re
+    dst = os.path.join(BUILD, "includes")
+    if os.path.islink(dst): os.unlink(dst)
+    if os.path.isdir(dst): shutil.rmtree(dst)
+    os.makedirs(dst)
+    src = os.path.join(DOC, "includes")
+    link = _re.compile(r"\\hyperlink\{(\d+)\}\{([^{}]*)\}")
+    def fix(m):
+        n = remap(int(m.group(1)))
+        if n is None:
+            return m.group(2)                         # not in this book: plain text
+        text = m.group(2)
+        return f"\\hyperlink{{{n}}}{{{n if text.strip() == m.group(1) else text}}}"
+    drops = P.get("drop_sections", {})
+    stats = {"files": 0, "links": 0, "sections": 0}
+    for name in os.listdir(src):
+        path = os.path.join(src, name)
+        if _re.match(r"generatie_\d+_kaart\.pdf$", name):
+            continue                                  # the nauta-dejonge maps; this book has its own
+        if not name.endswith(".tex") or os.path.isdir(path):
+            os.symlink(path, os.path.join(dst, name)); continue
+        tex = open(path, encoding="utf-8").read()
+        stem = name[:-4]
+        if stem in drops or "\\section{" in tex and link.search(tex) and not _re.match(r"(I?\d+)$", stem):
+            # story chapters: drop a section that links to the other side, or is named in drop_sections
+            parts = _re.split(r"(?=\\section\{)", tex)
+            keep = [parts[0]]
+            for part in parts[1:]:
+                title = _re.match(r"\\section\{([^}]*)\}", part).group(1)
+                nums = [int(x) for x in link.findall(part) for x in [x[0]]]
+                if title in drops.get(stem, []) or any(remap(x) is None for x in nums):
+                    stats["sections"] += 1
+                    print(f"{info}{stem}: left out '{title}'")
+                    continue
+                keep.append(part)
+            tex = "".join(keep)
+        for old, new in P.get("replace", {}).get(stem, []):
+            tex = tex.replace(old, new)
+        new, k = link.subn(fix, tex)
+        stats["links"] += k
+        if k: stats["files"] += 1
+        open(os.path.join(dst, name), "w", encoding="utf-8").write(new)
+    maps = os.path.join(DOC, P["maps"])
+    if os.path.isdir(maps):
+        for name in os.listdir(maps):
+            os.symlink(os.path.join(maps, name), os.path.join(dst, name))
+    print(f"{ok}includes renumbered for the {P['side']} side: {stats['links']} links in {stats['files']} files, "
+          f"{stats['sections']} story sections left out")
+
 for folder in ("includes", "images", "places"):
+    if folder == "includes" and P.get("side"):
+        side_includes(); continue
     dst = os.path.join(BUILD, folder)
     src = os.path.join(DOC, folder)
     if os.path.islink(dst) and os.readlink(dst) != src:
@@ -75,24 +159,29 @@ import json as _json
 _json.dump({str(g + 1): sorted({p.ref for _, p in gl}) for g, gl in generations.items()},
            open(os.path.join(BUILD, "generations.json"), "w"), indent=0)
 print(f"{ok}core loaded: {len(persons)} persons, {len(families)} families, {len(ahnen_map)} ancestors in {time.time()-t0:.1f}s")
+if "--members-only" in sys.argv:   # first pass for the generation maps: generations.json is all that is needed
+    sys.exit(0)
 
 if FAN:
     exec(compile(open(os.path.join(S, "fanchart.py"), encoding="utf-8").read(), "fanchart.py", "exec"))
     tex_content = generate_fancharts(ahnen_map)
 else:
     tex_content = generate_documentation(generations, families, ahnen_map, persons)
-    if FAN_APPENDIX:
+    if FAN_APPENDIX or P.get("fans") == "full":
         exec(compile(open(os.path.join(S, "fanchart.py"), encoding="utf-8").read(), "fanchart.py", "exec"))
-        tex_content += "\n" + generate_fancharts(ahnen_map, appendix=True, public=PUBLIC)
+        tex_content += "\n" + generate_fancharts(ahnen_map, appendix=True, public=PUBLIC, full=P.get("fans") == "full")
 SKELETON = os.path.join(DOC, f"{PROJECT}.tex")
 skeleton = open(SKELETON, encoding="utf-8").read()
-if FAN_APPENDIX:
+if FAN_APPENDIX or P.get("fans") == "full":
     skeleton = skeleton.replace("\\begin{document}", "\\usepackage{tikz}\n\\providecolor{kempen}{HTML}{7A2E3A}\n\\providecolor{heide}{HTML}{4F6B4A}\n\\providecolor{zand}{HTML}{EFE7DA}\n\\begin{document}", 1)
 if FAN:
     # no index in the fan edition: the lists under the charts are the register, and it halves the page count
     skeleton = skeleton.replace("\\makeindex", "", 1).replace("\\printindex", "", 1)
     skeleton = skeleton.replace("\\begin{document}", "\\usepackage{tikz}\n\\providecolor{kempen}{HTML}{7A2E3A}\n\\providecolor{heide}{HTML}{4F6B4A}\n\\providecolor{zand}{HTML}{EFE7DA}\n\\begin{document}", 1)
 assert r"\include{generated_pedigree}" in skeleton
+if "fvextra" not in skeleton:   # same as the notebook preamble: long source lines in verbatim blocks wrap
+    skeleton = skeleton.replace("\\begin{document}", "\\usepackage{fvextra}\n\\RecustomVerbatimEnvironment{verbatim}{Verbatim}"
+                                "{breaklines,breakanywhere,obeytabs,tabsize=8}\n\\begin{document}", 1)
 if PUBLIC:
     # the living family's own chapter stays out of the public edition (the title photo stays in)
     # keep that chapter's own heading, so the generations still open a chapter of their own,

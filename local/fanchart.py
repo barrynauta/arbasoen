@@ -109,10 +109,11 @@ def side_of(ahnen_map, aid) -> str:
     return fan_name(ahnen_map[parent])[0].split()[0] if parent in ahnen_map else ""
 
 
-def generate_fancharts(ahnen_map, appendix=False, public=False) -> str:
+def generate_fancharts(ahnen_map, appendix=False, public=False, full=False) -> str:
     """appendix=True: a short map for the end of the full book. Only chart 1 and the follow-ups that
     start on its outer ring; the names link to the person's entry in the book, and the charts set no
-    person anchors of their own (the book already has them)."""
+    person anchors of their own (the book already has them).
+    full=True (with appendix): every chart, not only the first round, still linked to the book's entries."""
     global PUBLIC_FAN
     PUBLIC_FAN = public
     roots = [2, 3] if public else [1]      # public: no chart for the start person, start at the parents
@@ -152,12 +153,12 @@ def generate_fancharts(ahnen_map, appendix=False, public=False) -> str:
         depth = 2 ** (FAN_GENS - 1)
         for k in range(depth):
             o = a * depth + k
-            if appendix and n > len(roots):
+            if appendix and not full and n > len(roots):
                 continue
             if o in ahnen_map and not is_dup(o) and (2 * o in ahnen_map or 2 * o + 1 in ahnen_map) \
                     and ahnen_map[o].ref not in chart_of_ref and all(ahnen_map[o].ref != ahnen_map[q[0]].ref for q in queue):
                 anc = branch(ahnen_map, o)
-                if len(anc) >= MIN_FOLLOWUP or appendix:
+                if len(anc) >= MIN_FOLLOWUP or (appendix and not full):
                     queue.append((o, n))
                 else:
                     for x in anc:
@@ -177,10 +178,12 @@ def generate_fancharts(ahnen_map, appendix=False, public=False) -> str:
         out += ("Deze kaarten geven een overzicht van de kwartierstaat. " + ("De eerste twee waaiers beginnen bij "
                 "de vader en bij de moeder en tonen elk vijf generaties" if public else "De eerste waaier toont "
                 "vijf generaties") + ", daarna volgt voor elke lijn aan de buitenrand een eigen waaier van nog "
-                "eens vijf generaties. Vaderszijde staat links, moederszijde rechts. Een pijltje met een "
-                "nummer verwijst naar de kaart waar die lijn verder gaat. Een pijltje zonder nummer aan "
+                "eens vijf generaties" + (", en zo verder tot de oudste bekende voorouders" if full else "") + ". Vaderszijde staat links, moederszijde rechts. Een pijltje met een "
+                "nummer verwijst naar de kaart waar die lijn verder gaat. " + ("Een plusteken met een getal betekent dat "
+                "er nog zoveel voorouders bekend zijn, te weinig voor een eigen kaart: zij staan in de lijst onder de waaier. " if full else
+                "Een pijltje zonder nummer aan "
                 "de buitenrand van de latere kaarten betekent dat er verder terug nog voorouders bekend "
-                "zijn: die staan in de kwartierstaat. Een grijs vak met \\textit{dubbel} is een voorouder "
+                "zijn: die staan in de kwartierstaat. ") + "Een grijs vak met \\textit{dubbel} is een voorouder "
                 "die al eerder staat, langs een andere lijn. Klik op een kwartiernummer in de lijst onder "
                 "een waaier om naar die persoon in het boek te gaan.\n\n")
     else:
@@ -295,7 +298,7 @@ def generate_fancharts(ahnen_map, appendix=False, public=False) -> str:
                 p = ahnen_map[aid]
                 given, surname = fan_name(p)
                 anchor = ""
-                if aid not in targets:
+                if aid not in targets and not appendix:   # in the book the entry holds the anchor
                     targets.add(aid)
                     anchor = f"\\hypertarget{{{aid}}}{{}}"
                 if is_dup(aid):
