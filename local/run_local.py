@@ -26,7 +26,8 @@ DRIVE = "/Users/barrynauta/Library/CloudStorage/GoogleDrive-barry@nauta.be/My Dr
 # One entry per book. 'living_chapter' is the include left out of the public edition;
 # 'generation_summary' prints the evidence statistics paragraph at the top of each generation.
 PROJECTS = {
-    "nauta-dejonge":    {"doc": "doc", "start_id": "@I2@", "skip_first_gen": True, "generation_summary": True,
+    "nauta-dejonge":    {"doc": "doc", "start_id": "@I2@", "skip_first_gen": True, "generation_summary": True, "fans": "full",
+                         "doi": "10.5281/zenodo.23142859",
                          "living_chapter": r"\include{includes/kinderen_nauta_de_jonge}", "build": "build"},
     "cornelis-mertens": {"doc": "cornelis-mertens", "start_id": "@75037808@", "skip_first_gen": True, "generation_summary": False,
                          "living_chapter": r"\include{includes/kinderen_cornelis}", "build": "build-cornelis-mertens"},
@@ -34,22 +35,26 @@ PROJECTS = {
     # link by kwartiernummer counted from Barry, so the build renumbers them for this root ('side':
     # the side of the old root's tree this book is), drops story sections about the other side, and
     # takes its generation maps from doc/<maps>/ instead of the nauta-dejonge ones.
+    # public edition: only the start person (a parent of Barry) is left out, 'privacy_generations': 1;
+    # anyone presumed living is still reduced to a name. 'doi' is filled in once Zenodo has given one.
     "nauta-kieft":         {"doc": "doc", "start_id": "@I6@", "skip_first_gen": False, "generation_summary": True,
+                            "privacy_generations": 1, "doi": "10.5281/zenodo.24715118",
                             "first_gen_title": "Kinderen van Abel Nauta en Maartje Kieft",
                             "side": "father", "maps": "kaarten-nauta-kieft", "fans": "full",
                             "drop_sections": {"namen_in_de_doopboeken": ["Latijn in de katholieke boeken"]},
-                            "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
+                            "replace": {"verhalen": [("ruim 1.400 voorouders", "honderden voorouders")]},
                             "swap_sections": {"verhalen": {"Als lijnen samenkomen": "verhalen_samenkomen_nauta_kieft",
                                                          "Vernoemen: dezelfde naam, twee keer": "verhalen_vernoemen_nauta_kieft",
                                                          "Twee broers, twee zusters": "verhalen_tweebroers_nauta_kieft"}},
         "living_chapter": None, "build": "build-nauta-kieft"},
     "dejonge-vandestouwe": {"doc": "doc", "start_id": "@I7@", "skip_first_gen": False, "generation_summary": True,
+                            "privacy_generations": 1, "doi": "10.5281/zenodo.24715182",
                             "first_gen_title": "Kinderen van Cor de Jonge en Jennigje van de Stouwe",
                             "side": "mother", "maps": "kaarten-dejonge-vandestouwe", "fans": "full",
                             "drop_sections": {"namen_in_de_doopboeken": ["Patroniem en bijnaam", "Een naam die terugkomt",
                                                                         "Vernoemen", "Gedoopt op belijdenis",
                                                                         "Dezelfde naam, een ander mens"]},
-                            "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
+                            "replace": {"verhalen": [("ruim 1.400 voorouders", "honderden voorouders")]},
                             "swap_sections": {"verhalen": {"Als lijnen samenkomen": "verhalen_samenkomen_dejonge_vandestouwe",
                                                          "Vernoemen: dezelfde naam, twee keer": "verhalen_vernoemen_dejonge_vandestouwe",
                                                          "Twee broers, twee zusters": "verhalen_tweebroers_dejonge_vandestouwe"}},
@@ -73,7 +78,7 @@ gedcom_config = {'mode': 'script', 'source': 'gdrive', 'gdrive_path': GED,
                  'start_id': START, 'language': 'nl', 'skip_first_gen': P["skip_first_gen"], 'evidence_cutoff': True,
                  'generation_summary': P["generation_summary"], 'first_gen_title': P.get("first_gen_title")}
 if PUBLIC:
-    gedcom_config.update({'privacy_generations': 2, 'privacy_living_years': 100})
+    gedcom_config.update({'privacy_generations': P.get("privacy_generations", 2), 'privacy_living_years': 100})
 gedcom_file = GED
 ok = " ✅ "; nok = " ❌ "; fire = " 🔥 "; info = " ℹ️ "
 
@@ -198,13 +203,19 @@ if PUBLIC:
     # keep that chapter's own heading, so the generations still open a chapter of their own,
     # and say that generation 1 is left out, as generation 2 does
     import re as _re
-    living = os.path.join(DOC, P["living_chapter"].split("{", 1)[1].rstrip("}") + ".tex")
-    head = _re.search(r"\\chapter\*?\s*\{([^}]*)\}", open(living, encoding="utf-8").read()) if os.path.isfile(living) else None
-    stub = (f"\\chapter{{{head.group(1).strip()}}}\n" if head else "") + \
-           "\\section{Generatie 1}\nWeggelaten om privacyredenen.\n"
-    skeleton = skeleton.replace(P["living_chapter"], "% left out: privacy\n" + stub, 1)
+    if P["living_chapter"]:   # the one-side books have no living family chapter; their generation 1 is a heading only
+        living = os.path.join(DOC, P["living_chapter"].split("{", 1)[1].rstrip("}") + ".tex")
+        head = _re.search(r"\\chapter\*?\s*\{([^}]*)\}", open(living, encoding="utf-8").read()) if os.path.isfile(living) else None
+        stub = (f"\\chapter{{{head.group(1).strip()}}}\n" if head else "") + \
+               "\\section{Generatie 1}\nWeggelaten om privacyredenen.\n"
+        skeleton = skeleton.replace(P["living_chapter"], "% left out: privacy\n" + stub, 1)
     # licence page (CC BY 4.0) only in the public edition; text kept next to the skeleton
     licence = open(os.path.join(DOC, "licentie_publiek.tex"), encoding="utf-8").read()
+    # the DOI line belongs to one book: put in this book's DOI, or drop the line until it has one
+    if P.get("doi"):
+        licence = _re.sub(r"10\.5281/zenodo\.\d+", P["doi"], licence)
+    else:
+        licence = _re.sub(r"\\noindent Permanente vindplaats[^\n]*\n", "", licence)
     skeleton = skeleton.replace("\\end{titlepage}\n", "\\end{titlepage}\n" + licence, 1)
     skeleton = skeleton.replace("\\normalsize\n\\clearpage",
                                 "\\noindent Personen uit de jongste generaties zijn om privacyredenen weggelaten.\n\\normalsize\n\\clearpage", 1)
