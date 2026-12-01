@@ -40,7 +40,8 @@ PROJECTS = {
                             "drop_sections": {"namen_in_de_doopboeken": ["Latijn in de katholieke boeken"]},
                             "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
                             "swap_sections": {"verhalen": {"Als lijnen samenkomen": "verhalen_samenkomen_nauta_kieft",
-                                                         "Vernoemen: dezelfde naam, twee keer": "verhalen_vernoemen_nauta_kieft"}},
+                                                         "Vernoemen: dezelfde naam, twee keer": "verhalen_vernoemen_nauta_kieft",
+                                                         "Twee broers, twee zusters": "verhalen_tweebroers_nauta_kieft"}},
         "living_chapter": None, "build": "build-nauta-kieft"},
     "dejonge-vandestouwe": {"doc": "doc", "start_id": "@I7@", "skip_first_gen": False, "generation_summary": True,
                             "first_gen_title": "Kinderen van Cor de Jonge en Jennigje van de Stouwe",
@@ -50,7 +51,8 @@ PROJECTS = {
                                                                         "Dezelfde naam, een ander mens"]},
                             "replace": {"verhalen": [("ruim tweeduizend voorouders", "honderden voorouders")]},
                             "swap_sections": {"verhalen": {"Als lijnen samenkomen": "verhalen_samenkomen_dejonge_vandestouwe",
-                                                         "Vernoemen: dezelfde naam, twee keer": "verhalen_vernoemen_dejonge_vandestouwe"}},
+                                                         "Vernoemen: dezelfde naam, twee keer": "verhalen_vernoemen_dejonge_vandestouwe",
+                                                         "Twee broers, twee zusters": "verhalen_tweebroers_dejonge_vandestouwe"}},
         "living_chapter": None, "build": "build-dejonge-vandestouwe"},
 }
 def _opt(name):
