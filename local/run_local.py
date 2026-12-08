@@ -261,9 +261,11 @@ if os.path.exists(pdf):
     print(f"{ok}{full} {os.path.getsize(full)/1e6:.1f} MB")
 
     if shutil.which("gs"):
+        # FastWebView = linearised: page 1 comes first in the file, so an online viewer (Zenodo's
+        # PDF.js preview) can show it while the rest is still loading, instead of a grey box
         t = time.time()
         rc = subprocess.run(["gs", "-sDEVICE=pdfwrite", "-dCompatibilityLevel=1.7",
-                             "-dPDFSETTINGS=/ebook", "-dNOPAUSE", "-dQUIET", "-dBATCH",
+                             "-dPDFSETTINGS=/ebook", "-dFastWebView=true", "-dNOPAUSE", "-dQUIET", "-dBATCH",
                              f"-sOutputFile={small}", pdf],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode
         if rc == 0 and os.path.exists(small):
