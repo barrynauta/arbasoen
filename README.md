@@ -17,6 +17,11 @@ The following [examples](/examples) are available (based on arbasoen v1.0.0):
 - `kennedy_en.pdf` - Kennedy family tree in English.
 - `royals92_en.pdf` - Royal 92 family tree in English.
 
+These are generated from the default GEDCOM demo files. Real examples, three family history books (Dutch, CC BY 4.0) made with a customised version of arbasoen, are published on Zenodo:
+- Stamboom Familie Nauta - de Jonge [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.23142859-blue)](https://doi.org/10.5281/zenodo.23142859)
+- Stamboom Familie Nauta - Kieft [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24715118-blue)](https://doi.org/10.5281/zenodo.24715118)
+- Stamboom Familie de Jonge - van de Stouwe [![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.24715182-blue)](https://doi.org/10.5281/zenodo.24715182)
+
 ## User manual
 Although the colab cells should provide all the information, there is a dedicated [user manual](user_manual.md) available as well.
 
