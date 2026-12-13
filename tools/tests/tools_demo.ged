@@ -1,0 +1,126 @@
+0 HEAD
+1 SOUR arbasoen-tools-test
+1 GEDC
+2 VERS 5.5.1
+1 CHAR UTF-8
+0 @I1@ INDI
+1 NAME Test /Voorbeeld/
+1 SEX M
+1 BIRT
+2 DATE 12 MAR 1950
+2 PLAC Utrecht, , Utrecht, Nederland
+3 MAP
+4 LATI N52.0907
+4 LONG E5.1214
+1 FAMC @F1@
+0 @I2@ INDI
+1 NAME Pieter /Voorbeeld/
+1 SEX M
+1 CHR
+2 DATE 3 JAN 1920
+2 PLAC Groningen, , Groningen, Nederland
+3 MAP
+4 LATI N53.2194
+4 LONG E6.5665
+1 FAMC @F2@
+1 FAMS @F1@
+0 @I3@ INDI
+1 NAME Anna /Jansen/
+1 SEX F
+1 CHR
+2 DATE 9 FEB 1922
+2 PLAC Haren, , Groningen, Nederland
+3 MAP
+4 LATI N53.1717
+4 LONG E6.6047
+1 FAMC @F3@
+1 FAMS @F1@
+0 @I4@ INDI
+1 NAME Klaas /Voorbeeld/
+1 SEX M
+1 CHR
+2 DATE 1 MAY 1890
+2 PLAC Groningen, , Groningen, Nederland
+3 MAP
+4 LATI N53.2194
+4 LONG E6.5665
+1 FAMS @F2@
+0 @I5@ INDI
+1 NAME Trijntje /Bakker/
+1 SEX F
+1 CHR
+2 DATE 2 JUN 1892
+2 PLAC Leeuwarden, , Friesland, Nederland
+3 MAP
+4 LATI N53.2012
+4 LONG E5.7999
+1 FAMS @F2@
+0 @I6@ INDI
+1 NAME Hendrik /Jansen/
+1 SEX M
+1 CHR
+2 DATE 4 JUL 1891
+2 PLAC Zwolle, , Overijssel, Nederland
+3 MAP
+4 LATI N52.5168
+4 LONG E6.0830
+1 FAMS @F3@
+0 @I7@ INDI
+1 NAME Maria /de Smet/
+1 SEX F
+1 CHR
+2 DATE 5 AUG 1893
+2 PLAC Antwerpen, , Antwerpen, België
+3 MAP
+4 LATI N51.2194
+4 LONG E4.4025
+1 FAMS @F3@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+1 MARR
+2 DATE 10 MAY 1948
+2 PLAC Utrecht, , Utrecht, Nederland
+3 MAP
+4 LATI N52.0907
+4 LONG E5.1214
+0 @F2@ FAM
+1 HUSB @I4@
+1 WIFE @I5@
+1 CHIL @I2@
+1 MARR
+2 DATE 1 APR 1915
+2 PLAC Groningen, , Groningen, Nederland
+3 MAP
+4 LATI N53.2194
+4 LONG E6.5665
+0 @F3@ FAM
+1 HUSB @I6@
+1 WIFE @I7@
+1 CHIL @I3@
+0 _PLAC Utrecht, , Utrecht, Nederland
+1 MAP
+2 LATI N52.0907
+2 LONG E5.1214
+0 _PLAC Groningen, , Groningen, Nederland
+1 MAP
+2 LATI N53.2194
+2 LONG E6.5665
+0 _PLAC Haren, , Groningen, Nederland
+1 MAP
+2 LATI N53.1717
+2 LONG E6.6047
+0 _PLAC Leeuwarden, , Friesland, Nederland
+1 MAP
+2 LATI N53.2012
+2 LONG E5.7999
+0 _PLAC Zwolle, , Overijssel, Nederland
+1 MAP
+2 LATI N52.5168
+2 LONG E6.0830
+0 _PLAC Antwerpen, , Antwerpen, België
+1 MAP
+2 LATI N51.2194
+2 LONG E4.4025
+0 TRLR
