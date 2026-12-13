@@ -31,5 +31,9 @@ Although the colab cells should provide all the information, there is a dedicate
 * Upload your own gedcom file and watch the result (set the start_id first!)
 * Use a python script located on your gdrive for parameter setting and additional execution. See [skeleton_helper.py](examples/skeleton_helper.py) as example
   
+## Tools
+
+Next to the notebook, [tools/](tools/) holds command-line helpers for local use: checking a tree against Dutch archive indexes on Open Archives, bringing index scans and transcripts into the book, a marriage audit, and maps per generation on historical base maps. The [validate/](validate/) folder has the data-quality checks.
+
 ## License
 MIT License, see the [LICENSE](LICENSE) file
