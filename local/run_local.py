@@ -15,14 +15,16 @@ Usage:  python3 local/run_local.py <gedcom.ged> [--public] [--project=<name>] [-
         --fan-appendix: the full book plus a short chapter of fan charts after the pedigree (chart 1 and
         its follow-ups, nine generations), linked to the entries. Builds in <build>-fanappendix/.
 Needs:  a venv with ged4py, python-dateutil, unidecode (python3 -m venv local/venv && local/venv/bin/pip install ged4py python-dateutil unidecode),
-        LuaLaTeX + makeindex on PATH (MacTeX), and the Drive folder Arbasoen/doc with nauta-dejonge.tex and includes/ images/ places/.
+        LuaLaTeX + makeindex on PATH (MacTeX), and ARBASOEN_HOME set to the folder holding the project folders
+        (e.g. doc/ with nauta-dejonge.tex and includes/ images/ places/).
 It extracts the notebook's code cells 6 to 16 and 18 (everything except the Colab widgets, download and apt-get cells),
 runs them with the same gedcom_config as skeleton_helper.py, injects the body into the skeleton, and runs
 lualatex, makeindex, lualatex, lualatex in local/build/. Output: local/build/pedigree.pdf.
 """
 import os, sys, shutil, subprocess, time
 S = os.path.dirname(os.path.abspath(__file__))
-DRIVE = "/Users/barrynauta/Library/CloudStorage/GoogleDrive-barry@nauta.be/My Drive/Arbasoen"
+# The folder that holds each project's doc folder (skeleton + includes/ images/ places/), e.g. on Drive.
+DRIVE = os.environ.get("ARBASOEN_HOME", "")
 # One entry per book. 'living_chapter' is the include left out of the public edition;
 # 'generation_summary' prints the evidence statistics paragraph at the top of each generation.
 PROJECTS = {
@@ -64,6 +66,8 @@ def _opt(name):
     return next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith(f"--{name}=")), None)
 PROJECT = _opt("project") or "nauta-dejonge"
 P = PROJECTS[PROJECT]
+if not _opt("doc") and not DRIVE:
+    sys.exit("set ARBASOEN_HOME to the folder that holds the project folders, or give --doc=<folder>")
 DOC = _opt("doc") or os.path.join(DRIVE, P["doc"])   # --doc=<folder>: test against a copy
 GED = next(a for a in sys.argv[1:] if not a.startswith("--"))
 PUBLIC = "--public" in sys.argv
