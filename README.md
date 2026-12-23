@@ -1,5 +1,7 @@
 # Arbasoen
 
+[![License](https://img.shields.io/github/license/barrynauta/arbasoen)](LICENSE) ![Python](https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white) [![Release](https://img.shields.io/github/v/release/barrynauta/arbasoen)](https://github.com/barrynauta/arbasoen/releases)
+
 <img src="media/arbasoen-logo.png" width="299" alt="Arbasoen, pedigree PDF generator: a family tree growing out of a page">
 
 
