@@ -1,5 +1,7 @@
 # Arbasoen
 
+<img src="media/arbasoen-logo.png" width="299" alt="Arbasoen, pedigree PDF generator: a family tree growing out of a page">
+
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/barrynauta/arbasoen/blob/main/arbasoen.ipynb)
 
